@@ -1,0 +1,39 @@
+# KnowVault V2 — Supreme Legal Advisor
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Environment & secrets (NEVER commit)
+.env
+.env.local
+*.pem
+*_key.pem
+
+# Data (uploads, indexes, vectors — runtime artifacts)
+data/
+*.db
+
+# Node / Vite
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Logs
+*.log
+logs/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Langfuse / tracing local
+.tracing/

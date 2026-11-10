@@ -1,0 +1,352 @@
+/* =============================================================================
+   index.css — KnowVault global stylesheet.
+   =============================================================================
+   Design philosophy: "premium legal-tech, not boilerplate". We layer three
+   things to get the Framer/Stripe-level polish without a component library:
+
+     1. CSS custom-properties hoisted from theme.js's values (single source).
+     2. A glassmorphism primitive (.glass) plus reusable tokens.
+     3. Motion — keyframes + transition durations matching theme.motion.
+
+   The whole file is written against dark mode; every surface sits over the
+   deep plum `--bg`. Brand colour flows through --brand so a tenant config can
+   re-theme the entire product by flipping one variable (see :root.violet etc).
+   ========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   Design tokens (mirrors src/theme.js — keep in lockstep)
+   ------------------------------------------------------------------------- */
+:root {
+  /* Brand ladder */
+  --brand: #7c3aed;
+  --brand-strong: #6d28d9;
+  --brand-soft: #a78bfa;
+  --brand-pale: #ede9fe;
+  --brand-faint: #f5f3ff;
+
+  /* Ink / neutral ladder */
+  --bg: #0b0b14;
+  --panel: #14141f;
+  --panel-2: #1c1c2a;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --text: #f4f4f8;
+  --muted: #9a9ab0;
+  --faint: #6b6b80;
+  --overlay: rgba(7, 7, 14, 0.62);
+
+  /* Status */
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #fb7185;
+  --info: #60a5fa;
+
+  /* Spacing (4px grid) */
+  --sp-xs: 4px;
+  --sp-sm: 8px;
+  --sp-md: 12px;
+  --sp-lg: 16px;
+  --sp-xl: 24px;
+  --sp-xxl: 32px;
+  --sp-xxxl: 48px;
+
+  /* Radii */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --r-pill: 999px;
+
+  /* Shadows */
+  --shadow-panel: 0 10px 40px -12px rgba(0, 0, 0, 0.55);
+  --shadow-glow: 0 0 0 1px rgba(124, 58, 237, 0.35), 0 12px 48px -8px rgba(124, 58, 237, 0.45);
+  --shadow-card: 0 6px 24px -8px rgba(0, 0, 0, 0.5);
+
+  /* Type */
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'SF Mono', 'Cascadia Code', 'Fira Code', Menlo, monospace;
+
+  /* Motion */
+  --m-fast: 160ms;
+  --m-base: 260ms;
+  --m-slow: 480ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Neon ambient background blobs (fixed, blurred, low-opacity) */
+  --orb-a: rgba(124, 58, 237, 0.16);
+  --orb-b: rgba(56, 189, 248, 0.08);
+  --orb-c: rgba(217, 70, 239, 0.08);
+}
+
+/* Allow a runtime re-theme: set .brand--<hex> on <html> and we swap --brand.
+   (The chat page does this when a tenant brand_color arrives.) */
+[data-brand-color] {
+  --brand: attr(data-brand-color);
+}
+
+/* Reset ------------------------------------------------------------------- */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+/* Ambient backdrop orbs — give every surface the "lit from behind" depth. */
+.app-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 50% at 20% 0%, var(--orb-a) 0%, transparent 60%),
+    radial-gradient(50% 40% at 85% 15%, var(--orb-b) 0%, transparent 60%),
+    radial-gradient(55% 45% at 50% 110%, var(--orb-c) 0%, transparent 65%),
+    var(--bg);
+}
+
+/* Typography helpers ----------------------------------------------------- */
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.gradient-text {
+  background: linear-gradient(100deg, #c4b5fd 0%, var(--brand-soft) 45%, #67e8f9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Glass primitive --------------------------------------------------------- */
+.glass {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  box-shadow: var(--shadow-panel);
+}
+
+/* Buttons ---------------------------------------------------------------- */
+.btn {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 14px;
+  border: none;
+  border-radius: var(--r-pill);
+  padding: 11px 22px;
+  cursor: pointer;
+  transition: transform var(--m-fast) ease, box-shadow var(--m-base) ease,
+    background var(--m-base) ease, filter var(--m-base) ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.btn:active { transform: translateY(1px) scale(0.99); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.btn--primary {
+  background: linear-gradient(120deg, var(--brand-strong), var(--brand));
+  color: #fff;
+  box-shadow: 0 8px 24px -8px rgba(124, 58, 237, 0.6);
+}
+.btn--primary:hover:not(:disabled) {
+  box-shadow: 0 10px 30px -6px rgba(124, 58, 237, 0.7);
+  filter: brightness(1.06);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+.btn--ghost:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.btn--danger {
+  background: rgba(251, 113, 133, 0.12);
+  color: var(--danger);
+  border: 1px solid rgba(251, 113, 133, 0.25);
+}
+.btn--danger:hover:not(:disabled) {
+  background: rgba(251, 113, 133, 0.2);
+}
+
+.btn--block { width: 100%; justify-content: center; }
+.btn--lg { padding: 14px 28px; font-size: 15px; }
+
+/* Form controls ----------------------------------------------------------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: var(--sp-lg);
+}
+
+.field > label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.input,
+.select,
+.textarea {
+  width: 100%;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  transition: border-color var(--m-fast) ease, box-shadow var(--m-fast) ease,
+    background var(--m-fast) ease;
+}
+.input::placeholder, .textarea::placeholder { color: var(--faint); }
+.input:focus, .select:focus, .textarea:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.22);
+  background: rgba(255, 255, 255, 0.045);
+}
+.textarea { resize: vertical; min-height: 88px; }
+
+.select { cursor: pointer; appearance: none; }
+.select option { background: var(--panel-2); color: var(--text); }
+
+/* Toggle switch — used for legal_mode / citation_forced / voice toggles. */
+.toggle {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  border-radius: var(--r-pill);
+  background: var(--line-strong);
+  border: 1px solid var(--line);
+  cursor: pointer;
+  transition: background var(--m-base) ease, border-color var(--m-base) ease;
+  flex-shrink: 0;
+}
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform var(--m-base) var(--ease);
+}
+.toggle.on {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.toggle.on::after { transform: translateX(20px); }
+
+/* Cards ------------------------------------------------------------------- */
+.card {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: var(--sp-xl);
+  box-shadow: var(--shadow-card);
+  transition: transform var(--m-base) var(--ease), border-color var(--m-base) ease;
+}
+
+/* Badges / pills ---------------------------------------------------------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 5px 11px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  text-transform: uppercase;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* Loading shimmer ---------------------------------------------------------- */
+.typing-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  animation: blink 1.2s infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes blink {
+  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-3px); }
+}
+
+/* Soft entrance ------------------------------------------------------------------ */
+.animate-in {
+  animation: rise var(--m-slow) var(--ease) both;
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Pulsing mic (listening indicator) ---------------------------------------- */
+.pulse-mic {
+  display: inline-flex;
+}
+.pulse-mic::before {
+  content: '';
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  animation: ping 1.3s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes ping {
+  0% { transform: scale(1); opacity: 0.7; }
+  80%, 100% { transform: scale(2.4); opacity: 0; }
+}
+
+/* Scrollbars ---------------------------------------------------------------- */
+*::-webkit-scrollbar { width: 9px; height: 9px; }
+*::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: var(--r-pill); }
+*::-webkit-scrollbar-track { background: transparent; }
+
+/* Responsive helpers -------------------------------------------------------- */
+@media (max-width: 720px) {
+  :root { font-size: 15px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

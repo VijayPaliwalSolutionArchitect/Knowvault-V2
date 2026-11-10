@@ -1,0 +1,28 @@
+# KnowVault V2 — Supreme Legal Advisor  (backend)
+# Core web framework
+fastapi>=0.115
+uvicorn[standard]>=0.34
+pydantic>=2.10
+python-dotenv==1.0.1
+
+# Asynchronous PostgreSQL client (psycopg3)
+psycopg[binary]>=3.2.10
+
+# HTTP (LLM calls, URL crawler, webhooks)
+httpx==0.28.1
+
+# Vector math for local RAG index
+numpy>=2.2
+
+# Document parsing
+pypdf>=5.1
+python-docx>=1.1
+
+# Form/multipart parsing (FastAPI ships python-multipart dependency)
+python-multipart==0.0.20
+
+# Optional/advanced (uncomment to enable)
+# sentence-transformers==3.2.1     # better local embeddings (heavy)
+# qdrant-client==1.12.1            # scalable vector store (swap at scale)
+# litellm==1.56.4                  # unified LLM gateway
+# openai==1.59.3                   # cloud LLM provider
