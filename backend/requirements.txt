@@ -26,3 +26,4 @@ python-multipart==0.0.20
 # qdrant-client==1.12.1            # scalable vector store (swap at scale)
 # litellm==1.56.4                  # unified LLM gateway
 # openai==1.59.3                   # cloud LLM provider
+psycopg_pool>=3.2

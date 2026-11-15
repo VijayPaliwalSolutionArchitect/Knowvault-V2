@@ -115,10 +115,11 @@ async def main():
     exists = await dbmod.fetchrow("SELECT id FROM users WHERE role='superadmin' LIMIT 1")
     admin_email = settings.ADMIN_FIRST_EMAIL.lower()
     if not exists:
+        suid = uuid.uuid4()
         await dbmod.execute(
-            "INSERT INTO users (email, password_hash, full_name, role, tenant_id) "
-            "VALUES (%s,%s,'Super Admin','superadmin',NULL)",
-            (admin_email, hash_password(settings.ADMIN_FIRST_PASSWORD)),
+            "INSERT INTO users (id, email, password_hash, full_name, role, tenant_id) "
+            "VALUES (%s,%s,%s,'Super Admin','superadmin',NULL)",
+            (suid, admin_email, hash_password(settings.ADMIN_FIRST_PASSWORD)),
         )
         log.info("Created superadmin: %s", admin_email)
     else:
@@ -149,10 +150,11 @@ async def main():
         "SELECT id FROM users WHERE email='demo@shivamitcs.com'"
     )
     if not member:
+        mid = uuid.uuid4()
         await dbmod.execute(
-            "INSERT INTO users (email, password_hash, full_name, role, tenant_id) "
-            "VALUES ('demo@shivamitcs.com', %s, 'Demo Counsel', 'admin', %s)",
-            (hash_password('demo123'), legal["id"]),
+            "INSERT INTO users (id, email, password_hash, full_name, role, tenant_id) "
+            "VALUES (%s,'demo@shivamitcs.com', %s, 'Demo Counsel', 'admin', %s)",
+            (mid, hash_password('demo123'), legal["id"]),
         )
         log.info("Created demo admin: demo@shivamitcs.com / demo123")
 

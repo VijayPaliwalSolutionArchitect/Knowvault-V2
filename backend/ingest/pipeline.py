@@ -30,13 +30,21 @@ async def ingest_source(tenant_id: str, source: ParsedSource) -> dict:
 
     Returns a small report: {status, document_id, chunks, skipped}.
     """
-    # 1. Idempotency: skip if (tenant, source_ref) already ingested
+    # 1. Idempotency: skip only if (tenant, source_ref) was FULLY ingested.
+    #    A doc stuck at 'ingesting' (e.g. an earlier process died mid-run) must
+    #    be re-ingested, not skipped forever.
     existing = await db.fetchrow(
-        "SELECT id FROM documents WHERE tenant_id=%s AND source_ref=%s",
+        "SELECT id FROM documents WHERE tenant_id=%s AND source_ref=%s AND status='ingested'",
         (tenant_id, source.source_ref),
     )
     if existing:
         return {"status": "skipped", "document_id": existing["id"], "chunks": 0, "reason": "already-ingested"}
+
+    # remove any stale/partial row so this insert wins on re-run
+    await db.execute(
+        "DELETE FROM documents WHERE tenant_id=%s AND source_ref=%s",
+        (tenant_id, source.source_ref),
+    )
 
     text = (source.text or "").strip()
     if not text or len(text) < 40:

@@ -19,6 +19,7 @@ from typing import Any, Optional, Sequence
 import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
+from psycopg_pool import AsyncConnectionPool as _Pool
 
 from .config import settings
 
@@ -40,21 +41,22 @@ if hasattr(asyncio, "WindowsSelectorEventLoopPolicy"):
 from psycopg.types.json import Jsonb as Jsonb  # noqa: F401
 
 
-_pool: Optional[psycopg.AsyncConnectionPool] = None
+_pool: Optional[_Pool] = None
 
 
-async def _ensure_pool() -> psycopg.AsyncConnectionPool:
+async def _ensure_pool() -> _Pool:
     """Create the shared connection pool once (lazy singleton)."""
     global _pool
     if _pool is None:
         log.info("Creating async DB pool -> %s", settings.DATABASE_URL.split("@")[-1])
-        _pool = await psycopg.AsyncConnectionPool.open(
+        _pool = _Pool(
             settings.DATABASE_URL,
             min_size=settings.DB_POOL_MIN,
             max_size=settings.DB_POOL_MAX,
             open=False,  # open lazily on first acquire
             kwargs={"row_factory": dict_row},
         )
+        await _pool.open()
     return _pool
 
 
