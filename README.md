@@ -154,6 +154,7 @@ KnowVault/
 | [`docs/LEGAL-ADVISOR.md`](./docs/LEGAL-ADVISOR.md) | The V2 feature deep-dive: citations, the no-fabrication guarantee, disclaimer & ethics. |
 | [`docs/API.md`](./docs/API.md) | Every endpoint: methods, auth, request/response schemas, sample `curl`. |
 | [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md) | Production: VPS/Coolify, systemd, reverse proxy + SSL, backups, scaling. |
+| [`docs/FUTURE-EXPANSION.md`](./docs/FUTURE-EXPANSION.md) | Roadmap: next features, integrations, scaling, monetization angles. |
 
 ---
 
