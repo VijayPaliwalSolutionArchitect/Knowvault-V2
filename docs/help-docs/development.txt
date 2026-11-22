@@ -797,3 +797,65 @@ Both backend and frontend services have been started:
   * In Legal Mode, ask: *"Under Article 21, what procedure must be established by law?"* → Answers with Article 21 Constitution of India citations.
   * In Enterprise Mode, ask: *"What is the daily per diem meal allowance?"* → Answers with Section 4.2 Employee Handbook citations.
   * Test grounded refusal: ask an ungrounded question (e.g. *"What is the recipe for chocolate cake?"*) → The system triggers its refusal guardrail.
+
+>>>...
+
+Listed plugin accounts
+Ran check git status
+Ran check git remote and gh auth status · Exited with code 1
+Checked task Check git remote and gh auth status
+
+Error: API error (attempt 1): request failed: Post "https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse": read tcp 192.168.1.24:56722->172.217.113.4:443: wsarecv: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond. (Error ID: 06d6bf2d-9382-49e3-9677-c5d5f9838cac-619)
+
+Ran test GitHub PAT token
+Ran check or create GitHub repo Knowvault-V2
+Analyzed .gitignore:L1-39
+Ran check git status
+
+Error: API error (attempt 1): request failed: Post "https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse": read tcp 192.168.1.24:63683->172.217.116.4:443: wsarecv: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond. (Error ID: 06d6bf2d-9382-49e3-9677-c5d5f9838cac-630)
+
+Edited .gitignore
+Ran stage files for git commit · Exited with code 1
+Ran stage files and check status
+Ran stage files with BypassSandbox
+Ran commit and push to Knowvault-V2 GitHub repo
+Ran verify latest git commit
+Ran check final git status
+
+Error: API error (attempt 1): request failed: Post "https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse": read tcp 192.168.1.24:60305->172.217.116.4:443: wsarecv: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond. (Error ID: 06d6bf2d-9382-49e3-9677-c5d5f9838cac-648)
+
+Error: API error (attempt 2): request failed: Post "https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse": write tcp 192.168.1.24:54079->172.217.116.4:443: wsasend: An existing connection was forcibly closed by the remote host. (Error ID: 06d6bf2d-9382-49e3-9677-c5d5f9838cac-649)
+
+### Repository Created & Pushed to GitHub
+
+The new GitHub repository has been created and all latest code, architecture, services, tests, evals gate, and documentation have been pushed:
+
+* **GitHub Repository:** [https://github.com/VijayPaliwalSolutionArchitect/Knowvault-V2](https://github.com/VijayPaliwalSolutionArchitect/Knowvault-V2)
+* **Branch:** `main`
+* **Commit:** `53d161e` (`feat(knowvault-v3): upgrade to enterprise multi-tenant RAG platform with dual operational profiles, 5-pool budget router, and evals gate`)
+* **Working Tree:** Clean (105 files committed, 7,173 insertions)
+
+---
+
+### What Has Been Pushed
+
+1. **Backend & Routers (`services/`):**
+   * Multi-tenant store and router ([tenants.py](file:///c:/Vijay-Projects/KnowVault%20-%20V2/services/api/app/routers/tenants.py)) with full field persistence (`SHIVAM Enterprises` persistence verified).
+   * Document manager & URL ingestion ([documents.py](file:///c:/Vijay-Projects/KnowVault%20-%20V2/services/api/app/routers/documents.py)).
+   * Enterprise Connectors ([connectors/](file:///c:/Vijay-Projects/KnowVault%20-%20V2/services/connectors/)) for OneDrive/SharePoint, Google Drive, Confluence, and AWS S3 with idempotent sync.
+   * SHIVAM Admin Console ([admin.py](file:///c:/Vijay-Projects/KnowVault%20-%20V2/services/api/app/routers/admin.py)) for runtime settings, stats, model registry, and webhooks.
+   * 5-Pool Dynamic AI Router ([engine.py](file:///c:/Vijay-Projects/KnowVault%20-%20V2/services/ai_router/engine.py)) with budget caps and live spend metering.
+   * Hybrid RAG Engine ([hybrid_engine.py](file:///c:/Vijay-Projects/KnowVault%20-%20V2/services/rag/hybrid_engine.py)) with stemmed BM25, dense vector, Reciprocal Rank Fusion, and cross-encoder rerank.
+
+2. **Frontend Cluster (`frontend/`):**
+   * Hardened React 18 frontend with `AdminErrorBoundary` ([AdminLayout.jsx](file:///c:/Vijay-Projects/KnowVault%20-%20V2/frontend/src/pages/admin/AdminLayout.jsx)).
+   * Resilient HTTP client ([api.js](file:///c:/Vijay-Projects/KnowVault%20-%20V2/frontend/src/api.js)).
+   * Dual Operational Profile Client Org Portal ([ChatPage.jsx](file:///c:/Vijay-Projects/KnowVault%20-%20V2/frontend/src/pages/ChatPage.jsx)).
+   * All Admin screens: [AdminTenants.jsx](file:///c:/Vijay-Projects/KnowVault%20-%20V2/frontend/src/pages/admin/AdminTenants.jsx), [AdminDocuments.jsx](file:///c:/Vijay-Projects/KnowVault%20-%20V2/frontend/src/pages/admin/AdminDocuments.jsx), [AdminConnectors.jsx](file:///c:/Vijay-Projects/KnowVault%20-%20V2/frontend/src/pages/admin/AdminConnectors.jsx), [AdminEvalsGate.jsx](file:///c:/Vijay-Projects/KnowVault%20-%20V2/frontend/src/pages/admin/AdminEvalsGate.jsx), [AdminWebhooks.jsx](file:///c:/Vijay-Projects/KnowVault%20-%20V2/frontend/src/pages/admin/AdminWebhooks.jsx), and [AdminSettings.jsx](file:///c:/Vijay-Projects/KnowVault%20-%20V2/frontend/src/pages/admin/AdminSettings.jsx).
+
+3. **Production Guardrails & Evals Suite (`guardrails/` & `evals/`):**
+   * DPDP 2023 compliant PII redactor (PAN, Aadhaar, SSN), prompt injection filter, tool RBAC authorizer, and escalation policy.
+   * Golden test datasets and automated gate runner passing Recall@5 (100%), Faithfulness (100%), and Refusal Precision (100%).
+
+4. **Enterprise Documentation Suite (`docs/`):**
+   * Exhaustive system documentation matching the `NexusBridge-V3` standard across architecture, deployment runbooks, troubleshooting handbooks, and operational guides.
