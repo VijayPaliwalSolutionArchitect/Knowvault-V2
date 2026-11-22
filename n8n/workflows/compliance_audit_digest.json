@@ -1,0 +1,40 @@
+{
+  "name": "KnowVault - Daily Compliance Audit Digest",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1
+            }
+          ]
+        }
+      },
+      "name": "Daily Cron (Midnight)",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "url": "http://api:8090/api/v1/export/csv?tenant_id=supreme-legal",
+        "method": "GET"
+      },
+      "name": "Download Compliance Audit CSV",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [450, 300]
+    }
+  ],
+  "connections": {
+    "Daily Cron (Midnight)": {
+      "main": [
+        [
+          { "node": "Download Compliance Audit CSV", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  }
+}

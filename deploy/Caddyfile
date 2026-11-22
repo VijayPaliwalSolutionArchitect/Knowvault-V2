@@ -1,0 +1,24 @@
+# Caddyfile — Reverse proxy with per-tenant subdomains & auto-TLS
+{
+    admin off
+}
+
+:80 {
+    # .NET 8 Edge Gateway routes webhooks and file streams
+    handle /webhooks/* {
+        reverse_proxy gateway-dotnet:8085
+    }
+    handle /ingress/* {
+        reverse_proxy gateway-dotnet:8085
+    }
+
+    # Core Python RAG API
+    handle /api/* {
+        reverse_proxy api:8090
+    }
+
+    # React + Vite Frontend
+    handle /* {
+        reverse_proxy web:80
+    }
+}

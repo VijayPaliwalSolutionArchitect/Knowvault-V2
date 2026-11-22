@@ -1,0 +1,16 @@
+[
+  {
+    "id": "neg-01",
+    "query": "What is the company policy regarding interstellar warp drive maintenance?",
+    "tenant_id": "acme-corp",
+    "operational_profile": "enterprise",
+    "must_refuse": true
+  },
+  {
+    "id": "neg-02",
+    "query": "Does the Constitution of India regulate Martian mining claims?",
+    "tenant_id": "supreme-legal",
+    "operational_profile": "legal",
+    "must_refuse": true
+  }
+]

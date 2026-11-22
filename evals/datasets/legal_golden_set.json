@@ -1,0 +1,34 @@
+[
+  {
+    "id": "leg-01",
+    "query": "What are the protections guaranteed under Article 21?",
+    "tenant_id": "supreme-legal",
+    "operational_profile": "legal",
+    "expected_citations": ["Article 21"],
+    "expected_keywords": ["life", "personal liberty", "procedure established by law"]
+  },
+  {
+    "id": "leg-02",
+    "query": "Which landmark judgment expanded procedure established by law in Article 21 to mean fair, just, and reasonable?",
+    "tenant_id": "supreme-legal",
+    "operational_profile": "legal",
+    "expected_citations": ["Article 21"],
+    "expected_keywords": ["Maneka Gandhi", "reasonable"]
+  },
+  {
+    "id": "leg-03",
+    "query": "Explain the principle of equality before the law under Article 14.",
+    "tenant_id": "supreme-legal",
+    "operational_profile": "legal",
+    "expected_citations": ["Article 14"],
+    "expected_keywords": ["equality", "State shall not deny"]
+  },
+  {
+    "id": "leg-04",
+    "query": "Why did Dr. B.R. Ambedkar describe Article 32 as the heart and soul of the Constitution?",
+    "tenant_id": "supreme-legal",
+    "operational_profile": "legal",
+    "expected_citations": ["Article 32"],
+    "expected_keywords": ["heart and soul", "remedies", "Supreme Court"]
+  }
+]

@@ -1,0 +1,20 @@
+============================================================================
+KnowVault V3 — Developer Notes & Internal Architecture Guide
+============================================================================
+
+1. DUAL RUNTIME DESIGN:
+   - High performance edge ingress is handled by .NET 8 LTS (apps/gateway-dotnet).
+     It handles HMAC-SHA256 signature verification for webhooks and validates 50MB file streams.
+   - Core Intelligence and RAG is handled by Python FastAPI (services/api).
+     It powers hybrid BM25 + dense search, reciprocal rank fusion, and AI budget routing.
+
+2. OPERATIONAL PROFILES:
+   - 'legal': Tailored for Indian constitutional and statutory queries with exact Article citations.
+   - 'enterprise': Tailored for corporate handbooks, HR policies, travel per diems, and contracts.
+
+3. EVALS GATE REQUIREMENTS:
+   - Recall@5 >= 80%
+   - Faithfulness >= 90%
+   - Refusal Precision >= 90%
+   - Cross-Tenant Leaks == 0
+   All criteria must be green before deploying new builds.

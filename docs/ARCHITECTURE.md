@@ -1,358 +1,86 @@
-# KnowVault V2 — System Architecture
+# KnowVault V3 — Complete Enterprise System Architecture
 
-> **Author:** Vijay Paliwal — SHIVAM ITCS
-> KnowVault V2 is a white-label, multi-tenant, 24/7 **AI document + legal advisor**
-> with CHAT and VOICE modes, running on a fully-local LLM stack by default.
-
-This document describes how the system is put together: the layered runtime,
-the data flows for a chat turn and an ingestion job, the V2 **legal-guardrail**
-mechanism, the multi-tenancy model, the voice pipeline, and the scalability
-escape hatches.
+**Product:** KnowVault V3 — Secure Multi-Tenant Enterprise RAG & Legal Advisor Platform  
+**Owner:** SHIVAM ITCS (Principal: Vijay Paliwal)  
+**Standard:** 5-Band Dual-Runtime Enterprise Architecture (.NET 8 LTS + Python 3.11+ + React 18 / Vite)
 
 ---
 
-## 1. High-Level Philosophy
-
-Four principles drive every architectural decision:
-
-1. **Multi-tenant by construction.** One shared PostgreSQL schema, but every
-   row carries a `tenant_id` and every query is tenant-scoped at the SQL layer.
-   Isolation is structural, not by convention.
-2. **Provider-agnostic intelligence.** The LLM layer speaks one interface; the
-   backend is `local` (Ollama) by default so confidential material stays on-box,
-   but can be pointed at OpenAI / Anthropic / Google / Groq / LiteLLM with a
-   single `.env` change.
-3. **Ground everything, cite everything (V2).** Legal answers must carry hard
-   citations sourced from *retrieved* chunks — never invented authority.
-4. **Everything is `.env`-configurable.** No code changes to wire a new tenant,
-   provider, vertical, or brand.
-
----
-
-## 2. Layer Diagram
+## 1. The 5-Band Architecture Overview
 
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│                         CLIENT LAYER                                │
-│                                                                     │
-│   Frontend (React + Vite)                     External systems      │
-│   ┌───────────────┐   ┌───────────────┐       ┌────────────────┐    │
-│   │ CHAT view     │   │ VOICE view    │       │ Webhook senders│    │
-│   │ (text turn)   │   │ (STT→TTS loop)│       │ (SIEM/CRM/law  │    │
-│   └───────┬───────┘   └───────┬───────┘       │  intake)       │    │
-│           │                   │               └────────┬───────┘    │
-│           └─────────┬─────────┘                       │             │
-│                     ▼                                 ▼             │
-│              Web Speech API                     POST /webhooks     │
-│              (browser STT/TTS)                                      │
-└─────────────────────┼──────────────────────────────────────────────┘
-                      │ HTTP/JSON (W3C fetch, JWT bearer)
-┌─────────────────────▼──────────────────────────────────────────────┐
-│                        API LAYER (FastAPI, :8090)                  │
-│                                                                     │
-│  /api/v1/auth/*            /api/v1/tenants/{slug}/chat             │
-│  /api/v1/admin/*           /api/v1/webhooks/{tenant}               │
-│                                                                     │
-│   JWT middleware  ·  tenant resolution  ·  role checks              │
-└─────────────────────┬──────────────────────────────────────────────┘
-                      ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                      SERVICE LAYER (business logic)                 │
-│  services/llm.py        provider-agnostic LLM client              │
-│  agents/legal.py        V2 legal-deduction + citation cross-check  │
-│  core/security.py       JWT + PBKDF2 hashing                      │
-│  core/db.py             async psycopg3 pool, tenant-scoped SQL     │
-└─────────────────────┬──────────────────────────────────────────────┘
-                      ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                          RAG LAYER (rerank)                        │
-│  retrieve()            embedding cosine search (numpy index)       │
-│  chunk_text()          CHUNK_SIZE / CHUNK_OVERLAP                  │
-│  lexical re-rank       TF hit boost for legal precision            │
-└─────────────────────┬──────────────────────────────────────────────┘
-                      ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                     INGESTION LAYER (multi-channel)                │
-│  upload  ·  url-crawl  ·  webhook  ·  (inbox, wiring-ready)        │
-│  parser.py  →  pipeline.py: parse → chunk → embed → index          │
-└─────────────┬───────────────────────────────┬──────────────────────┘
-              ▼                               ▼
-┌─────────────────────────┐        ┌──────────────────────────────┐
-│       PostgreSQL         │        │     SIDE INFRA               │
-│  tenants · users · docs  │        │  Ollama (LLM + embeddings)   │
-│  chunks · conversations  │        │  numpy vector index on disk  │
-│  webhook_events · usage  │        │  data/uploads, data/index    │
-│  (pg_trgm)               │        │                              │
-└─────────────────────────┘        └──────────────────────────────┘
+Band 1 (Edge Ingress & Gateway) : .NET 8 LTS Gateway (:8085) — Webhook HMAC, Multi-Tenant Stream Ingress, Proxy
+Band 2 (Connectors & Ingestion) : Ingest Engine — SharePoint/OneDrive, Google Drive, Confluence, S3, Web Crawl
+Band 3 (Intelligence & RAG)    : Python Core (:8090) — FastMCP Server, Hybrid RAG (bge-m3 + BM25 + RRF), 5-Pool Router
+Band 4 (Data & Persistence)     : PostgreSQL 16 + pgvector (:5432) · Qdrant (:6333) · Redis 7 (:6379)
+Band 5 (Client & Admin Portals) : React 18 + Vite (:5173 / :3000) — Dual-Profile Org Portal, SHIVAM Admin Console
 ```
 
 ---
 
-## 3. System Layers (walkthrough)
+## 2. Band-by-Band Responsibilities
 
-### 3.1 Client Layer
-React + Vite SPA. Two primary surfaces:
-- **CHAT view** — session history, streaming-friendly text turns, citation cards.
-- **VOICE view** — mic capture → browser STT → text turn → TTS of the answer.
-  In v0.1 speech runs through the **Web Speech API** (zero server infra,
-  works in any modern browser); the engine is pluggable via
-  `VOICE_ENGINE` (web | edge | azure | elevenlabs).
+### Band 1 — Edge Ingress & Gateway (.NET 8 LTS)
+- **Role:** High-concurrency edge frontier isolating Python from raw internet traffic.
+- **Key Responsibilities:**
+  1. Inbound Webhook validation (HMAC-SHA256) for OneDrive, Google Drive, and custom webhooks.
+  2. High-speed multi-tenant file upload stream handling with size caps (50MB) and MIME-type verification.
+  3. Tenant API key validation and token-bucket rate limiting.
+  4. Reverse-proxy routing to FastAPI core (`/v1/*` -> Python API on port 8090).
 
-### 3.2 API Layer
-FastAPI application on port `8090`. Stateless, JSON-over-HTTP, JWT bearer auth.
-Endpoints are grouped under `/api/v1`:
-- `auth/*` — login + first-superadmin bootstrap.
-- `tenants/{slug}/chat` — the conversational turn (chat & voice use this).
-- `admin/*` — platform/tenant administration.
-- `webhooks/{tenant}` — server-to-server ingestion intakes.
+### Band 2 — Connectors & Ingestion Layer
+- **Role:** Uniform document intake across enterprise repositories.
+- **Pre-Configured Enterprise Sources:**
+  - **Microsoft OneDrive & SharePoint (Graph API):** Syncs corporate documents, policies, and team libraries.
+  - **Google Drive:** Workspace Shared Drives sync via service account credentials.
+  - **Atlassian Confluence:** Spaces and pages indexing via Confluence REST API.
+  - **AWS S3 / MinIO:** Scanned PDF bundles, contract archives, and compliance exports.
+  - **Web Crawler:** Configurable depth crawl with domain allowlisting.
 
-### 3.3 Service Layer
-Thin business-logic modules with no network/HTTP of their own:
-- **LLM service** — one `get_llm()` interface; provider chosen by `LLM_PROVIDER`.
-- **Legal agent** — the V2 differentiator (see §6).
-- **Security** — JWT create/verify, PBKDF2-HMAC-SHA256 hashing (210k iterations).
-- **DB** — lazy async psycopg3 pool, `fetch / fetchrow / execute`, and **all**
-  statements tenant-scoped.
+### Band 3 — Intelligence, RAG, & Budget Router (Python Core)
+- **Hybrid RAG Engine:**
+  - Dense semantic retrieval (`bge-m3` embedding model).
+  - Sparse lexical BM25 token matching with suffix-stemming.
+  - Reciprocal Rank Fusion (RRF) with \( k = 60 \).
+  - Cross-encoder reranker (`bge-reranker-v2-m3`).
+- **Dual Operational Profiles:**
+  - **Legal Advisor Mode:** Ingests Constitution of India, statutes, and landmark Supreme Court case law; enforces exact Article and Section citations (`[Article 21]`, `[Article 14]`).
+  - **Enterprise Corporate Mode:** Ingests company handbooks, travel per diems, SOPs, and contracts; enforces document, page, and paragraph citations.
+- **Refusal Policy Gate:**
+  - If evidence confidence score < 0.25, the engine refuses with: *"I could not find sufficient evidence in your organization's documents."*
+- **5-Pool Dynamic AI Router:**
+  - Request tiering: `ultra-fast`, `balanced`, `high-reasoning`, `economy`, `offline`.
+  - Monthly budget and hard cap enforcement per model and tenant.
+  - Automatic fallback choreography to the next affordable tier.
 
-### 3.4 RAG Layer
-The "R" retrieval. Two-stage for dense legal text:
-1. **Embedding cosine search** over chunk vectors. Vectors live in a local
-   `.npy` index (keyed by chunk id) so v0.1 needs **no vector database** — the
-   whole stack runs local.
-2. **Lexical re-rank** — cheap TF-overlap boost picks the best `RERANK_TOP_K`
-   hits from the embedding candidates, sharpening precision on legal phrasing.
+### Band 4 — Data & Persistence
+- **PostgreSQL 16 + pgvector:** Primary relational store with vector embeddings and multi-tenant schema isolation.
+- **Qdrant:** Per-tenant vector collection isolation for high-QPS search.
+- **Redis 7:** Token-bucket rate limiting and distributed query cache.
 
-### 3.5 Ingestion Layer
-Everything that puts documents into a tenant's corpus. Idempotent: re-ingesting
-the same `(tenant, source_ref)` is a no-op (`status: skipped`), so webhooks and
-retries never corrupt the index.
-
-### 3.6 Storage Layer
-- **PostgreSQL** — relational truth: tenants, users, documents, chunks,
-  conversations, messages (with `citations` JSONB), webhook events, usage log.
-- **Ollama** — local LLM + embeddings.
-- **Filesystem** — `data/uploads` (raw), `data/index` (`.npy` vectors).
-
----
-
-## 4. Data Flow — A Chat Turn
-
-```
- Browser user types/voices a question
-        │
-        ▼
- POST /api/v1/tenants/{slug}/chat
-        │  body: { question: "...", mode: "chat"|"voice", session_key }
-        │  auth: JWT (optional — anonymous session_key allowed)
-        ▼
- API Layer: resolve tenant by slug, verify it is_active
-        │
-        ▼
- Service: load conversation history (last N messages)
-        │
-        ▼
- RAG: retrieve(question, tenant_id)
-        │  1. embedding cosine search on tenant's chunks
-        │  2. lexical re-rank → top RERANK_TOP_K Candidate chunks
-        │  3. build Citation objects (legal_citation, title, url, snippet)
-        │
-        ▼
- Agent: legal_answer(...)  ──┐
-        │                     │
-        ▼                     │ drives
- Response: answer + points  ◄─┘ LLM (JSON mode) with retrieved chunks
-                 + citations + disclaimer in system prompt
-        │
-        ▼
- Persist: insert conversation + message (with citations JSONB),
-          insert usage_log(tenant_id, tokens)
-        │
-        ▼
- Return JSON → React renders answer + citation cards
-        │
-        ▼ (voice mode)
- Browser TTS speaks the answer
-```
-
-**Key property:** the answer text and the citation list are both derived from
-the *same* retrieved chunks; the model is explicitly forbidden to cite anything
-outside that context (§6).
+### Band 5 — Modern Client & Admin Portals (React + Vite)
+- **Client Org Portal:**
+  - White-label branded workspace.
+  - Interactive Operational Profile toggle (Legal Advisor vs Enterprise Corporate).
+  - Clickable citation cards linking to exact page, block, and snippet.
+  - Voice dictation (STT) and text-to-speech (TTS) playback.
+  - Scope selectors (Org-Wide, Legal Team, HR, Engineering).
+- **SHIVAM Admin Console:**
+  - Tenant provisioning and quota allocation.
+  - Enterprise Connectors hub (OneDrive, GDrive, Confluence, S3).
+  - Evals Gate dashboard with live faithfulness, recall, and refusal metrics.
+  - LLM registry and monthly spend dials.
 
 ---
 
-## 5. Data Flow — Ingestion (all channels converge)
+## 3. Adopt vs. Build Decision Matrix
 
-```
- Channel A                         Channel B                      Channel C
- File upload (admin)               URL crawl (admin)              Webhook POST
-        │                                │                              │
-        ▼                                ▼                              ▼
- parser.py parse_bytes           parser.fetch_url_to_text       webhook_events row
-        │                                │                     (idempotency key,
-        ▼                                ▼                      payload validated)
- dict of parsed sources ──────────────►  ▼
-                                      ParsedSource (text, title, mime, source_type)
-                                                │
-                                                ▼
- pipeline.ingest_source(tenant_id, source)
-    1. idempotency: skip if (tenant, source_ref) exists
-    2. guess_doc_type → generic | constitution | case_law | statute
-    3. INSERT documents (status=ingesting)
-    4. chunk_text → N chunks (CHUNK_SIZE/CHUNK_OVERLAP)
-    5. embed_texts → .npy vectors, CHUNK_ID → embedding_ref
-    6. INSERT chunks rows (legal_citation / legal_type / source_url metadata)
-        │
-        ▼
- documents.status = ingested | partial | failed
-        │
-        ▼
- ready for retrieval by the chat turn
-```
-
----
-
-## 6. The V2 Legal Guardrail Flow
-
-The **legal advisor** is not a chatbot that *talks about* law — it's a
-**grounded reasoning agent**. It refuses to fabricate authority by construction:
-
-```
-                  ┌─────────────────────────────────────────┐
-                  │          USER QUESTION                  │
-                  └───────────────────┬─────────────────────┘
-                                      ▼
-  1. RETRIEVE      ┌──────────────────────────────────────┐
-     grounded      │ retrieve(question, tenant_id)        │
-     chunks        │ → candidate chunks each carrying      │
-     with legal    │   legal_citation + legal_type +       │
-     metadata      │   source_title + source_url           │
-                  └───────────────────┬─────────────────────┘
-                                      ▼
-  2. CROSS-CHECK   ┌──────────────────────────────────────────────────┐
-     citations     │ Retained Citation set R = {supports answer}       │
-     against       │ 1. chunks where the citation text actually        │
-     retrieved     │    appears in the retrieved context               │
-     only          │ 2. re-ranked, exact legal metadata kept           │
-                  └───────────────────┬────────────────────────────────┘
-                                      ▼
-  3. ANSWER        ┌──────────────────────────────────────────────────┐
-     (structured   │ LLM (JSON mode, low temp 0.2) is prompted with   │
-     JSON, forced  │ the SYSTEM LEGAL-MODE prompt + R as context.     │
-     citations)    │ It MUST emit: {answer, points[], citations[],    │
-                   │              grounded: bool, gap: string}        │
-                   │ It MUST cite into R ONLY.                        │
-                  └───────────────────┬───────────────────────────────┘
-                                      ▼
-  4. CROSS-CHECK   ┌──────────────────────────────────────────────────┐
-     (hard)        │ model-cited items are verified against R.        │
-     _crosscheck_  │ Any citation with no corresponding retrieved     │
-     citations     │ chunk → DROPPED (never shown to the user).       │
-                  └───────────────────┬───────────────────────────────┘
-                                      ▼
-  5. RENDER        answer + verified citations (title, url,            │
-                   legal_citation), disclaimer, ["gap in context"]    │
-```
-
-**Guarantee:** the citation cards rendered in the UI only ever point back at
-chunks that were actually retrieved for this question. The model cannot name an
-Article, Section, or case that isn't in the provided context — titles and URLs
-for anything not verified are stripped before the answer leaves the API.
-
----
-
-## 7. Multi-Tenancy Model
-
-- **Shared schema, row-level isolation.** One database, one set of tables;
-  `tenant_id` on every row. All queries are scoped by tenant at the SQL layer.
-- **Tenant = white-label client** (`tenants` table): slug, name, brand color,
-  logo, language, LLM provider/model override, `legal_mode`, `citation_forced`,
-  `voice_enabled`, custom persona prompt, `site_sources` allowlist, webhook secret.
-- **Three role tiers** (`users.role`):
-  - `superadmin` — platform-wide, `tenant_id = NULL`. Creates tenants, configures
-    everything, administers the platform.
-  - `admin` — scoped to one tenant. Manages that tenant's docs, users, branding.
-  - `member` — scoped to one tenant. Uses chat/voice only.
-- **Corpus isolation** — chunks, documents, conversations, messages, usage are all
-  tenant-scoped. Tenant A can never surface Tenant B's content.
-- Seed tenants demo the model: `supreme-legal` (Constitution + case law, legal mode
-  ON) and `mehta-law` (firm workspace, teal branding).
-
----
-
-## 8. Voice Pipeline
-
-```
- ┌──────────┐   VAD/mic   ┌──────────────┐   speech  ┌───────────────────┐
- │  Browser │ ──────────► │  Web Speech  │ ────────► │  text question    │
- │   mic    │             │  STT (en-IN) │           │                   │
- └──────────┘             └──────────────┘           └─────────┬─────────┘
-                                                               ▼
-                                              same /api/v1/tenants/{slug}/chat
-                                                (VOICE mode flag, session_key)
-                                                               │
-                                                               ▼
- ┌──────────┐   audio  ┌──────────────┐   answer  ┌───────────────────┐   │
- │ speakers │ ◄────── │  Web Speech   │ ◄─────── │  tooled answer +   │ ◄─┘
- └──────────┘         │  TTS (en-IN)  │          │  citations rendered│
-                      └──────────────┘          └────────────────────┘
-           (engine swappable: VOICE_ENGINE = edge|azure|elevenlabs)
-```
-
-- **v0.1** uses the browser's **Web Speech API** — zero server dependency. STT and
-  TTS both run in the browser; voice latency is mostly network to the API.
-- Voice turns are recorded as normal `messages` with `mode='voice'`, so history and
-  citations work identically to text.
-- Swapping engines (Edge/Azure/ElevenLabs) only changes the speech layer; the
-  conversational pipeline is untouched.
-
----
-
-## 9. Ingestion Channels (summary)
-
-| Channel | How it arrives | Idempotency key |
-|---------|----------------|-----------------|
-| **Upload** | Admin uploads PDF/DOCX/TXT/HTML → `parser.parse_bytes` | `(tenant, source_ref=filename)` |
-| **URL crawl** | Admin submits URL → `fetch_url_to_text`, politeness/timeout controls | `(tenant, source_ref=url)` |
-| **Webhook** | `POST /api/v1/webhooks/{tenant}` JSON `doc`/`url`/`batch`/`case` | `(tenant, event_id)` + webhook secret |
-| **Inbox** | Watched e-mail (wiring-ready in v0.1) | `(tenant, source_ref)` |
-
-All four converge on `pipeline.ingest_source`, so every channel inherits the same
-chunking, embedding, metadata, and dedup guarantees.
-
----
-
-## 10. Scalability & Evolution Path
-
-KnowVault scales **up** (single box, more tenants) before scaling **out**:
-
-- **Vector index** — v0.1 keeps `.npy` vectors on disk (portable, zero-VM). Above
-  ~50k chunks swap to **pgvector** (or **Qdrant**) with the same `retrieve()`
-  interface — see `docs/DEPLOYMENT.md` §7.
-- **Connection pooling** — psycopg3 async pool (`DB_POOL_MIN`/`DB_POOL_MAX`).
-- **Observability** — `usage_log` per tenant ready for billing; `TRACING_ENABLED`
-  hooks to Langfuse/LiteLLM.
-- **Provider swap** — moving a tenant to a cloud LLM is a per-tenant `.env`/admin
-  override; no backend change.
-
----
-
-## 11. Configuration Surface (`.env`)
-
-| Group | Keys (abridged) |
-|-------|-----------------|
-| App | `APP_NAME`, `APP_ENV`, `API_PORT`, `WEB_ORIGIN`, `LOG_LEVEL` |
-| DB | `DATABASE_URL`, `DB_POOL_MIN`, `DB_POOL_MAX` |
-| LLM | `LLM_PROVIDER`, `LLM_MODEL`, `LLM_TEMPERATURE`, `OLLAMA_BASE_URL`, cloud keys |
-| Retrieval | `EMBED_DIM`, `CHUNK_SIZE`, `CHUNK_OVERLAP`, `TOP_K`, `RERANK_TOP_K` |
-| Ingestion | `UPLOAD_DIR`, `INDEX_DIR`, `CRAWL_*`, `LEGAL_SITE_SOURCES` |
-| Legal | `LEGAL_MODE_ENABLED`, `LEGAL_KB_NAME`, `LEGAL_CITATION_FORCED`, `LEGAL_DISCLAIMER` |
-| Voice | `VOICE_ENABLED`, `VOICE_ENGINE`, `VOICE_INPUT_LANG`, `VOICE_RESPONSE_LANG` |
-| Auth | `SECRET_KEY`, `ACCESS_TOKEN_EXPIRE_MINUTES`, `ADMIN_FIRST_*` |
-| Observability | `TRACING_ENABLED`, `LANGFUSE_*` |
-| Ops | `DEPLOY_SUBDOMAIN`, `BACKUP_CRON` |
-
-See the fully-annotated `.env.example` in the repo root.
-
----
-
-*© Vijay Paliwal — SHIVAM ITCS. KnowVault V2. Proprietary flagship demo.*
+| Capability | Decision | Adopted Component | License | Why Adopted vs Built |
+|---|---|---|---|---|
+| **Deep-Doc RAG Engine** | **Adopt (Anchor)** | RagFlow / bge-m3 | Apache-2.0 / MIT | Proven OCR, table extraction, and embedding model. |
+| **Edge Ingress Gateway** | **Build (.NET 8)** | ASP.NET Core LTS | MIT | Asynchronous socket handling, zero-alloc spans, enterprise crypto. |
+| **5-Pool AI Router** | **Build (Python)** | Custom `engine.py` | Proprietary (Ours) | Fleet-wide replacement for LiteLLM; monthly caps + fallback choreography. |
+| **Enterprise Connectors**| **Build (Python)** | Custom connector suite | Proprietary (Ours) | Graph, GDrive, Confluence, S3 unified interface. |
+| **Guardrails Suite** | **Build (Python)** | Custom guardrails | Proprietary (Ours) | DPDP 2023 PII redaction, prompt injection filter, RBAC. |
+| **Evals Hard Gate** | **Build (Python)** | Custom `run_evals.py` | Proprietary (Ours) | Automated release-blocking gate on golden datasets. |
+| **Client & Admin Portals**| **Build (React)**| React 18 + Vite | Proprietary (Ours) | White-label UI, citation cards, live connector config. |

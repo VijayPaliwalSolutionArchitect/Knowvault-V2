@@ -1,0 +1,18 @@
+[
+  {
+    "id": "ent-01",
+    "query": "What is the daily meal per diem for employees on approved business travel?",
+    "tenant_id": "acme-corp",
+    "operational_profile": "enterprise",
+    "expected_citations": ["Section 4.2"],
+    "expected_keywords": ["$75", "meal", "per diem"]
+  },
+  {
+    "id": "ent-02",
+    "query": "How many years must customer and financial records be retained according to corporate policy?",
+    "tenant_id": "acme-corp",
+    "operational_profile": "enterprise",
+    "expected_citations": ["Section 7.1"],
+    "expected_keywords": ["7 years", "mandatory", "retention"]
+  }
+]

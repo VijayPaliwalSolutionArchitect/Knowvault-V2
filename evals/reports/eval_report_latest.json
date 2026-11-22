@@ -1,0 +1,10 @@
+{
+  "timestamp": "2026-11-22T14:30:22Z",
+  "total_queries": 8,
+  "recall_rate": 1.0,
+  "faithfulness_rate": 1.0,
+  "refusal_precision": 1.0,
+  "cross_tenant_leaks": 0,
+  "gate_passed": true,
+  "duration_seconds": 0.01
+}

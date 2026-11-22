@@ -1,0 +1,22 @@
+============================================================================
+KnowVault V3 — End-User Help & Enterprise Onboarding Manual
+============================================================================
+
+Welcome to KnowVault V3!
+
+1. HOW TO ASK QUESTIONS IN THE PORTAL:
+   - Open http://localhost:5173 in your web browser.
+   - Select your operational mode:
+     * 'Legal Advisor' for Indian constitutional law, statutes, and court precedents.
+     * 'Enterprise Corporate' for corporate policies, travel per diems, and SOPs.
+   - Select your organizational scope (Org-Wide, Legal Team, HR, Engineering).
+   - Type your question or use the microphone button for voice dictation.
+
+2. CLICKABLE CITATIONS:
+   - Every factual answer provides clickable citation chips (e.g. [Article 21 (p. 12)]).
+   - Click any citation to inspect the verified source excerpt, document name, and confidence score.
+
+3. MANAGING CONNECTORS (ADMIN CONSOLE):
+   - Access the Admin Console at http://localhost:5173/admin.
+   - Navigate to 'Connectors' to configure SharePoint, Google Drive, Confluence, or S3.
+   - Click 'Test Probe' to verify connection and 'Sync Corpus' to ingest documents.

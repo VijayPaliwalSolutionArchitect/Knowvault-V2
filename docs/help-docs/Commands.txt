@@ -1,0 +1,25 @@
+============================================================================
+KnowVault V3 — Essential Terminal Commands Cheat Sheet
+============================================================================
+
+1. VERIFICATION & TESTS:
+   python -m pytest tests/ -v                      # Run all 24 unit & integration tests
+   python -m evals.run_evals                       # Run release-blocking Evals Gate
+   python -m guardrails.selfcheck                  # Test all security guardrails
+
+2. LOCAL RUNTIME LAUNCH:
+   python -m uvicorn services.api.app.main:app --host 0.0.0.0 --port 8090 --reload
+   cd apps/gateway-dotnet && dotnet run            # Starts .NET 8 gateway on :8085
+   cd frontend && npm run dev                      # Starts React portal on :5173
+
+3. PRODUCTION DOCKER COMPOSE:
+   docker compose up --build -d                    # Start all 8 containers
+   docker compose ps                               # List container states
+   docker compose logs -f api                      # Stream Python API logs
+   docker compose logs -f gateway-dotnet           # Stream .NET gateway logs
+   docker compose down                             # Stop all containers
+
+4. PORT DIAGNOSTICS (WINDOWS POWERSHELL):
+   Get-NetTCPConnection -LocalPort 8090            # Check API port listener
+   Get-NetTCPConnection -LocalPort 8085            # Check Gateway port listener
+   Stop-Process -Id <PID> -Force                   # Terminate zombie process

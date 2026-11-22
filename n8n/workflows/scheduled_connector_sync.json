@@ -1,0 +1,51 @@
+{
+  "name": "KnowVault - Scheduled Enterprise Connector Sync",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 4
+            }
+          ]
+        }
+      },
+      "name": "Cron Trigger (Every 4 Hours)",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "url": "http://api:8090/api/v1/connectors/sync/onedrive?tenant_id=acme-corp",
+        "method": "POST"
+      },
+      "name": "Sync OneDrive SharePoint",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [450, 200]
+    },
+    {
+      "parameters": {
+        "url": "http://api:8090/api/v1/connectors/sync/google_drive?tenant_id=acme-corp",
+        "method": "POST"
+      },
+      "name": "Sync Google Drive",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [450, 400]
+    }
+  ],
+  "connections": {
+    "Cron Trigger (Every 4 Hours)": {
+      "main": [
+        [
+          { "node": "Sync OneDrive SharePoint", "type": "main", "index": 0 },
+          { "node": "Sync Google Drive", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  }
+}

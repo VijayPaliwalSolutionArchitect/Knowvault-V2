@@ -1,0 +1,14 @@
+# Multi-stage Dockerfile for .NET 8 LTS Edge Gateway
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+COPY apps/gateway-dotnet/KnowVaultGateway.csproj ./
+RUN dotnet restore
+COPY apps/gateway-dotnet/ ./
+RUN dotnet publish -c Release -o /app/publish
+
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
+WORKDIR /app
+COPY --from=build /app/publish .
+ENV ASPNETCORE_URLS=http://+:8085
+EXPOSE 8085
+ENTRYPOINT ["dotnet", "KnowVault.Gateway.dll"]
