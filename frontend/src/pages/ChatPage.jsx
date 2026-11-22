@@ -138,7 +138,9 @@ export default function ChatPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0, letterSpacing: -0.4 }}>
             <span style={{ color: operationalProfile === 'legal' ? '#38bdf8' : '#34d399' }}>●</span>{' '}
-            {tenant.display_name || 'KnowVault Enterprise'}
+            {operationalProfile === 'legal'
+              ? (tenant.operational_profile === 'legal' && tenant.display_name ? tenant.display_name : 'Supreme Legal AI Advisor')
+              : 'KnowVault Enterprise Knowledge Base'}
           </h1>
 
           {/* OPERATIONAL PROFILE SWITCHER */}
@@ -196,10 +198,21 @@ export default function ChatPage() {
               fontSize: 12,
             }}
           >
-            <option value="all">🌐 Scope: Org-Wide</option>
-            <option value="legal">⚖️ Scope: Legal Team</option>
-            <option value="hr">👥 Scope: Human Resources</option>
-            <option value="engineering">💻 Scope: Engineering</option>
+            {operationalProfile === 'legal' ? (
+              <>
+                <option value="all">🌐 Scope: All Legal Corpora</option>
+                <option value="constitutional">🏛️ Scope: Constitutional & Statutes</option>
+                <option value="corporate">⚖️ Scope: Corporate & Contract Law</option>
+                <option value="compliance">📋 Scope: Regulatory Compliance</option>
+              </>
+            ) : (
+              <>
+                <option value="all">🌐 Scope: Org-Wide</option>
+                <option value="operations">🏢 Scope: Corporate Operations</option>
+                <option value="hr">👥 Scope: Human Resources</option>
+                <option value="engineering">💻 Scope: Engineering & IT</option>
+              </>
+            )}
           </select>
         </div>
 
@@ -353,7 +366,16 @@ export default function ChatPage() {
         }}
       >
         <div style={{ maxWidth: 900, margin: '0 auto' }}>
-          <ChatComposer onSend={sendQuestion} disabled={typing} />
+          <ChatComposer
+            onSend={sendQuestion}
+            disabled={typing}
+            brandColor={operationalProfile === 'legal' ? '#38bdf8' : '#059669'}
+            placeholder={
+              operationalProfile === 'legal'
+                ? 'Ask about legal statutes, Indian law, compliance mandates, or case precedents…'
+                : 'Ask about company policies, travel per diems, engineering runbooks, or SOPs…'
+            }
+          />
         </div>
       </footer>
 
